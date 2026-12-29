@@ -1,0 +1,5 @@
+# Datos privados: nunca deben subirse
+*.xml
+*.xlsx
+*.pdf
+*.json

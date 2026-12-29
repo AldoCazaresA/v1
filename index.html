@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>La Iguana · Precios de venta</title>
+  <link rel="icon" href="laiguana.ico">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="encabezado">
+    <img src="laiguana.ico" alt="La Iguana" width="46" height="64">
+    <div>
+      <h1>La Iguana</h1>
+      <p>Abarrotes y carnicería</p>
+    </div>
+  </header>
+
+  <main>
+    <label class="carga no-imprimir" id="zona-carga">
+      <input type="file" id="archivo" accept=".xml,text/xml,application/xml">
+      <strong id="carga-titulo">Subir factura XML</strong>
+      <span id="carga-detalle">Haz clic para elegir el archivo o arrástralo aquí</span>
+    </label>
+
+    <p class="mensaje error no-imprimir" id="error" role="alert" hidden></p>
+
+    <section id="seccion-factura" class="no-imprimir" hidden>
+      <div class="barra">
+        <h2>Factura <span id="factura-folio"></span></h2>
+        <div class="acciones">
+          <button type="button" id="factura-excel">Descargar Excel</button>
+          <button type="button" class="principal" id="calcular">Calcular precios de venta</button>
+        </div>
+      </div>
+      <dl class="datos" id="factura-datos"></dl>
+      <p class="mensaje aviso" id="factura-aviso" hidden></p>
+      <div class="filtros">
+        <input type="search" id="factura-buscar" placeholder="Buscar producto o clave" aria-label="Buscar en la factura">
+        <label>Unidad <select id="factura-unidad"></select></label>
+        <label>IVA <select id="factura-iva"></select></label>
+        <span class="conteo" id="factura-conteo" role="status"></span>
+      </div>
+      <div class="marco">
+        <table id="tabla-factura">
+          <thead>
+            <tr>
+              <th>Clave</th>
+              <th>Producto</th>
+              <th class="num">Cantidad</th>
+              <th>Unidad</th>
+              <th class="num">Valor Unitario</th>
+              <th class="num">Importe</th>
+              <th class="num">IVA</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="seccion-precios" hidden>
+      <div class="barra">
+        <h2>Precios de venta</h2>
+        <div class="acciones no-imprimir">
+          <button type="button" id="imprimir">Imprimir</button>
+          <button type="button" id="precios-excel">Descargar Excel</button>
+          <button type="button" class="principal" id="descargar">Descargar PDF</button>
+        </div>
+      </div>
+      <p class="referencia" id="precios-referencia"></p>
+      <p class="mensaje aviso no-imprimir" id="precios-aviso" hidden></p>
+      <p class="mensaje aviso no-imprimir" id="precios-revisar" hidden>
+        <span id="revisar-texto"></span>
+        <button type="button" class="enlace" id="ver-revisar">Ver cuáles</button>
+      </p>
+      <div class="filtros no-imprimir">
+        <input type="search" id="precios-buscar" placeholder="Buscar producto o clave" aria-label="Buscar en los precios">
+        <label>Se vende <select id="precios-venta">
+          <option value="">Todos</option>
+          <option value="igual">Como viene en la factura</option>
+          <option value="pieza">Por pieza (cajas)</option>
+          <option value="kilo">Por kilo y medio kilo (bultos)</option>
+          <option value="revisar">Por revisar</option>
+          <option value="sin-merma">Por kilo, sin merma</option>
+        </select></label>
+        <label>IVA <select id="precios-iva"></select></label>
+        <span class="conteo" id="precios-conteo" role="status"></span>
+      </div>
+      <div class="marco">
+        <table id="tabla-precios">
+          <thead><tr></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dialogo" aria-labelledby="dialogo-producto">
+    <form method="dialog" id="dialogo-form">
+      <h2 id="dialogo-producto"></h2>
+      <p class="referencia" id="dialogo-compra"></p>
+      <fieldset>
+        <legend>¿Cómo lo vendes?</legend>
+        <label><input type="radio" name="modo" value="igual"> Como viene en la factura</label>
+        <label><input type="radio" name="modo" value="pieza"> Por pieza</label>
+        <label><input type="radio" name="modo" value="kilo"> Por kilo y medio kilo</label>
+      </fieldset>
+      <label id="dialogo-campo"><span id="dialogo-pregunta"></span>
+        <input type="number" id="dialogo-contenido" step="any" required>
+      </label>
+      <fieldset id="dialogo-merma">
+        <legend>Merma (opcional)</legend>
+        <p>Pesa el producto como llegó y luego lo que quedó limpio para vender. Puede ser una sola pieza.</p>
+        <div class="par">
+          <label>Kilos como llegó <input type="number" id="merma-comprados" min="0.001" step="any"></label>
+          <label>Kilos para vender <input type="number" id="merma-vendibles" min="0.001" step="any"></label>
+        </div>
+        <p id="merma-resultado"></p>
+      </fieldset>
+      <p class="resultado" id="dialogo-resultado"></p>
+      <div class="acciones">
+        <button type="button" id="dialogo-cancelar">Cancelar</button>
+        <button type="submit" class="principal">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="lib/jspdf.umd.min.js"></script>
+  <script src="lib/jspdf.plugin.autotable.min.js"></script>
+  <script src="lib/logo.js"></script>
+  <script src="excel.js"></script>
+  <script src="presentaciones.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
