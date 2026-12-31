@@ -4,13 +4,25 @@
 const CARGO_COSTO = 0.06;                    // se suma al ValorUnitario de la factura
 const UTILIDADES = [0.30, 0.40, 0.50, 0.60]; // se suman al Costo Total
 
-const COLUMNAS_PRECIOS = [
-  "Producto", "Se vende por", "Costo Unitario", "IVA", "Costo Total",
+// ---------- Opciones de la lista (se recuerdan en este navegador) ----------
+const ALMACEN_OPCIONES = "iguana.opciones";
+const opciones = { redondear: false, ieps: false };
+try {
+  Object.assign(opciones, JSON.parse(localStorage.getItem(ALMACEN_OPCIONES)));
+} catch { /* se quedan apagadas */ }
+
+const facturaTraeIeps = () => factura.conceptos.some((c) => c.importeIeps > 0);
+const mostrarIeps = () => opciones.ieps && facturaTraeIeps();
+
+const columnasPrecios = () => [
+  "Producto", "Se vende por", "Costo Unitario", ...(mostrarIeps() ? ["IEPS"] : []), "IVA", "Costo Total",
   ...UTILIDADES.map((u) => `Porcentaje de utilidad ${Math.round(u * 100)}%`),
 ];
 
 // Redondea a centavos; toFixed(6) limpia el error de punto flotante.
 const centavos = (n) => Math.round(Number((n * 100).toFixed(6))) / 100;
+// Hacia arriba, de 50 en 50 centavos.
+const redondearPrecio = (n) => Math.ceil(Number((n * 2).toFixed(6))) / 2;
 
 // Cada importe se redondea al calcularse, para que la tabla cuadre a la vista.
 // divisor: piezas o kilos entre los que se reparte el ValorUnitario de la factura.
@@ -20,10 +32,14 @@ function calcularPrecios(concepto, divisor = 1, merma = 0) {
   const producto = centavos(concepto.valorUnitario * factor);
   const maquila = centavos((concepto.maquila?.valorUnitario || 0) * factor);
   const costoUnitario = centavos(producto + maquila);
-  const iva = centavos(producto * concepto.tasaIva + maquila * (concepto.maquila?.tasaIva || 0));
-  const costoTotal = centavos(costoUnitario + iva);
-  const precios = UTILIDADES.map((u) => centavos(costoTotal * (1 + u)));
-  return { costoUnitario, iva, costoTotal, precios };
+  // El IEPS es el que cobro la factura, sin el cargo del 6%. El IVA tambien se cobra sobre el IEPS.
+  const ieps = opciones.ieps && concepto.importeIeps
+    ? centavos(concepto.importeIeps / concepto.cantidad / (divisor * (1 - merma))) : 0;
+  const iva = centavos((producto + ieps) * concepto.tasaIva + maquila * (concepto.maquila?.tasaIva || 0));
+  const costoTotal = centavos(costoUnitario + ieps + iva);
+  const precios = UTILIDADES.map((u) => centavos(costoTotal * (1 + u)))
+    .map((p) => (opciones.redondear ? redondearPrecio(p) : p));
+  return { costoUnitario, ieps, iva, costoTotal, precios };
 }
 
 // Quita cargos que no son productos (ClaveUnidad ACT: comisiones, gastos
@@ -43,7 +59,7 @@ function productosParaPrecio(conceptos) {
       maquilas++;
       continue;
     }
-    const llave = JSON.stringify([c.clave, c.descripcion, c.unidad, c.valorUnitario, c.tasaIva, c.maquila]);
+    const llave = JSON.stringify([c.clave, c.descripcion, c.unidad, c.valorUnitario, c.tasaIva, c.tasasIeps, c.maquila]);
     if (vistos.has(llave)) {
       repetidos++;
       continue;
@@ -123,7 +139,7 @@ function leerFactura(texto) {
       valorUnitario: numero(c, "ValorUnitario"),
       importe: numero(c, "Importe"),
       tasaIva: Number(iva?.getAttribute("TasaOCuota") || 0), // sin tasa = exento
-      tieneIeps: traslados.some((t) => t.getAttribute("Impuesto") === "003"),
+      tasasIeps: traslados.filter((t) => t.getAttribute("Impuesto") === "003").map((t) => t.getAttribute("TasaOCuota")),
       tieneDescuento: descuento > 0,
       descuento,
       importeIva: sumaImportes(traslados.filter((t) => t.getAttribute("Impuesto") === "002")),
@@ -177,9 +193,12 @@ function celda(texto, clase, etiqueta = "td") {
   return el;
 }
 
+// En el celular cada fila se ve como tarjeta y el titulo de la columna va junto al dato.
 function llenarTabla(id, filas) {
+  const titulos = [...$(id).tHead.rows[0].cells].map((th) => th.textContent.replace("Porcentaje de utilidad", "Utilidad"));
   $(id).tBodies[0].replaceChildren(...filas.map((celdas) => {
     const tr = document.createElement("tr");
+    celdas.forEach((td, i) => { td.dataset.titulo = titulos[i]; });
     tr.append(...celdas);
     return tr;
   }));
@@ -192,9 +211,9 @@ function mostrarMensaje(id, texto) {
 
 function avisosDeFactura({ conceptos, moneda }) {
   const avisos = [];
-  const ieps = conceptos.filter((c) => c.tieneIeps).length;
+  const ieps = conceptos.filter((c) => c.importeIeps > 0).length;
   const descuentos = conceptos.filter((c) => c.tieneDescuento).length;
-  if (ieps) avisos.push(`${ieps} producto(s) traen IEPS, que no se incluye en el Costo Total.`);
+  if (ieps) avisos.push(`${ieps} producto(s) traen IEPS. Para sumarlo al Costo Total, activa «Incluir IEPS» en los precios de venta.`);
   if (descuentos) avisos.push(`${descuentos} producto(s) traen descuento; el cálculo usa el Valor Unitario sin descuento.`);
   if (moneda !== "MXN") avisos.push(`La factura está en ${moneda}, no en pesos; los importes no se convierten.`);
   return avisos.join(" ");
@@ -274,6 +293,7 @@ function mostrarPrecios() {
   if (resultado.maquilas) avisos.push(`La maquila se sumó al costo de la carne (${resultado.maquilas} renglones).`);
   mostrarMensaje("precios-aviso", avisos.join(" "));
 
+  mostrarOpciones();
   filtrarPrecios();
   $("seccion-precios").hidden = false;
   $("seccion-precios").scrollIntoView({ behavior: "smooth" });
@@ -310,6 +330,22 @@ function celdaProducto({ concepto, merma }, esPrimera) {
   return td;
 }
 
+function mostrarOpciones() {
+  const trae = facturaTraeIeps();
+  $("opcion-redondear").checked = opciones.redondear;
+  $("opcion-ieps").checked = opciones.ieps && trae;
+  $("opcion-ieps").disabled = !trae;
+  $("opcion-ieps-nota").textContent = trae ? "" : " (esta factura no trae)";
+}
+
+function cambiarOpcion(nombre, valor) {
+  opciones[nombre] = valor;
+  try {
+    localStorage.setItem(ALMACEN_OPCIONES, JSON.stringify(opciones));
+  } catch { /* la opcion sigue vigente hasta cerrar la pagina */ }
+  filtrarPrecios();
+}
+
 function filtrarPrecios() {
   const todas = productos.flatMap(filasDeVenta);
   const venta = $("precios-venta").value;
@@ -334,14 +370,19 @@ function filtrarPrecios() {
   $("precios-referencia").textContent = referencia();
   $("imprimir").disabled = $("descargar").disabled = $("precios-excel").disabled = !filasPrecios.length;
 
+  const columnas = columnasPrecios();
+  $("tabla-precios").tHead.rows[0].replaceChildren(
+    ...columnas.map((titulo, i) => celda(titulo, i > 1 ? "num" : "", "th")));
+  $("tabla-precios").classList.toggle("con-ieps", mostrarIeps());
   llenarTabla("tabla-precios", filasPrecios.length ? filasPrecios.map((f, i) => [
     celdaProducto(f, filasPrecios[i - 1]?.concepto !== f.concepto),
     celdaVenta(f, filasPrecios[i - 1]?.concepto !== f.concepto),
     celda(pesos(f.costoUnitario), "num"),
+    ...(mostrarIeps() ? [celda(pesos(f.ieps), "num")] : []),
     celda(pesos(f.iva), "num"),
     celda(pesos(f.costoTotal), "num"),
     ...f.precios.map((p) => celda(pesos(p), "num precio")),
-  ]) : [filaVacia(COLUMNAS_PRECIOS.length)]);
+  ]) : [filaVacia(columnas.length)]);
 }
 
 // ---------- Ventana para corregir como se vende un producto ----------
@@ -435,6 +476,7 @@ function descargarPreciosExcel() {
       { titulo: "Merma", ancho: 10, tipo: "porcentaje", dato: (f) => f.merma || null },
       dinero("Maquila por kilo", (f) => f.concepto.maquila?.valorUnitario),
       dinero("Costo Unitario", (f) => f.costoUnitario),
+      ...(mostrarIeps() ? [dinero("IEPS", (f) => f.ieps)] : []),
       dinero("IVA", (f) => f.iva),
       dinero("Costo Total", (f) => f.costoTotal),
       ...UTILIDADES.map((u, i) => dinero(`Utilidad ${Math.round(u * 100)}%`, (f) => f.precios[i])),
@@ -448,6 +490,8 @@ function descargarPdf() {
   const ancho = doc.internal.pageSize.getWidth();
   const alto = doc.internal.pageSize.getHeight();
   const tinta = [55, 63, 71];
+  const columnas = columnasPrecios();
+  const anchoImporte = mostrarIeps() ? 16.5 : 17.5; // con IEPS hay una columna mas
 
   doc.addImage(LOGO_PNG, "PNG", 12, 10, 13, 18);
   doc.setTextColor(...tinta);
@@ -457,16 +501,16 @@ function descargarPdf() {
   doc.autoTable({
     startY: 33,
     margin: { top: 12, right: 12, bottom: 14, left: 12 },
-    head: [COLUMNAS_PRECIOS],
+    head: [columnas],
     body: filasPrecios.map((f) =>
-      [f.concepto.descripcion, f.venta, ...[f.costoUnitario, f.iva, f.costoTotal, ...f.precios].map(pesos)]),
+      [f.concepto.descripcion, f.venta, ...[f.costoUnitario, ...(mostrarIeps() ? [f.ieps] : []), f.iva, f.costoTotal, ...f.precios].map(pesos)]),
     theme: "striped",
     rowPageBreak: "avoid",
     styles: { font: "helvetica", fontSize: 8, cellPadding: 1.4, textColor: tinta, valign: "middle" },
     headStyles: { fillColor: tinta, textColor: 255, fontSize: 7.5, halign: "center", valign: "middle" },
     alternateRowStyles: { fillColor: [232, 236, 239] },
     columnStyles: Object.fromEntries(
-      COLUMNAS_PRECIOS.map((_, i) => [i, i > 1 ? { halign: "right", cellWidth: 17.5 } : { halign: "left", cellWidth: i ? 19 : "auto" }])),
+      columnas.map((_, i) => [i, i > 1 ? { halign: "right", cellWidth: anchoImporte } : { halign: "left", cellWidth: i ? 19 : "auto" }])),
   });
 
   const paginas = doc.getNumberOfPages();
@@ -480,9 +524,6 @@ function descargarPdf() {
 }
 
 // ---------- Eventos ----------
-$("tabla-precios").tHead.rows[0].append(
-  ...COLUMNAS_PRECIOS.map((titulo, i) => celda(titulo, i > 1 ? "num" : "", "th")));
-
 $("archivo").addEventListener("change", (e) => {
   const [archivo] = e.target.files;
   if (archivo) cargarArchivo(archivo);
@@ -505,6 +546,8 @@ zona.addEventListener("drop", (e) => {
 $("calcular").addEventListener("click", mostrarPrecios);
 for (const id of ["factura-buscar", "factura-unidad", "factura-iva"]) $(id).addEventListener("input", filtrarFactura);
 for (const id of ["precios-buscar", "precios-venta", "precios-iva"]) $(id).addEventListener("input", filtrarPrecios);
+$("opcion-redondear").addEventListener("change", (e) => cambiarOpcion("redondear", e.target.checked));
+$("opcion-ieps").addEventListener("change", (e) => cambiarOpcion("ieps", e.target.checked));
 $("ver-revisar").addEventListener("click", () => {
   $("precios-buscar").value = $("precios-iva").value = "";
   $("precios-venta").value = "revisar";

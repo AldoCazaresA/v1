@@ -97,6 +97,21 @@ button:focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
   font: inherit;
 }
 .filtros select { max-width: 100%; margin-left: 4px; }
+.opciones { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.opciones label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px;
+  border: 1px solid #b9c1c8;
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+}
+.opciones label:has(:checked) { border-color: var(--tinta); background: var(--verde-claro); font-weight: 600; }
+.opciones label:has(:disabled) { background: none; color: var(--tinta-suave); cursor: not-allowed; }
+.opciones input { width: 18px; height: 18px; margin: 0; accent-color: var(--tinta); }
+
 input:focus-visible, select:focus-visible { outline: 3px solid var(--verde); outline-offset: 1px; }
 
 button.enlace {
@@ -167,7 +182,70 @@ td small { display: block; color: var(--tinta-suave); font-size: 12px; }
 @media (max-width: 640px) {
   .encabezado { padding: 12px 16px; }
   main { padding: 20px 16px 48px; }
-  th, td { padding: 8px 10px; }
+}
+
+/* En el celular cada producto es una tarjeta. Solo en pantalla: al imprimir sigue siendo tabla. */
+@media screen and (max-width: 640px) {
+  .encabezado img { width: 35px; height: 48px; }
+  .carga { padding: 18px; }
+  section { margin-top: 28px; }
+  .acciones { width: 100%; }
+  .acciones button { flex: 1 1 40%; padding: 11px 10px; }
+  .acciones .principal { flex-basis: 100%; order: -1; }
+  dialog .acciones .principal { flex-basis: 40%; order: 0; }
+
+  /* Con letra menor a 16px el iPhone acerca la pantalla al escribir. */
+  .filtros input, .filtros select, #dialogo-contenido, .par input { font-size: 16px; }
+  .filtros input { flex-basis: 100%; max-width: none; }
+  .filtros label { display: flex; flex: 1 1 100%; min-width: 0; align-items: center; gap: 10px; }
+  .filtros select { flex: 1; min-width: 0; margin-left: 0; }
+  .conteo { margin-left: 0; }
+  .opciones label { flex: 1 1 100%; padding: 11px 14px; }
+
+  .marco { border: 0; border-radius: 0; background: none; }
+  #seccion-factura .marco { max-height: 60vh; }
+  #seccion-precios .marco { max-height: none; overflow: visible; }
+  table, tbody { display: block; }
+  thead { display: none; }
+  tbody tr {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 8px 6px;
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--linea);
+    border-radius: 10px;
+    background: #fff;
+  }
+  tbody td, tbody tr:last-child td { padding: 0; border: 0; }
+  tbody tr:hover td { background: none; }
+  td.vacia { grid-column: 1 / -1; padding: 20px 0; }
+  td.num { grid-column: span 4; text-align: left; }
+  td.num::before {
+    content: attr(data-titulo);
+    display: block;
+    color: var(--tinta-suave);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  #tabla-precios td:first-child:not(.vacia) { grid-column: 1 / -1; font-weight: 600; }
+  #tabla-precios td small { font-weight: 400; }
+  td.venta { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; min-height: 24px; }
+  td .enlace { padding: 6px 0 6px 24px; font-size: 14px; }
+  td .enlace.revisar { padding: 6px 12px; }
+  #tabla-precios.con-ieps td.num:not(.precio) { grid-column: span 3; }
+  #tabla-precios td.precio { grid-column: span 3; padding-top: 8px; border-top: 1px solid var(--linea); }
+
+  #tabla-factura td:nth-child(1):not(.vacia), #tabla-factura td:nth-child(4) { color: var(--tinta-suave); font-size: 13px; }
+  #tabla-factura td:nth-child(1):not(.vacia) { grid-column: span 8; }
+  #tabla-factura td:nth-child(4) { grid-column: span 4; order: -1; text-align: right; }
+  #tabla-factura td:nth-child(1) { order: -2; }
+  #tabla-factura td:nth-child(2) { grid-column: 1 / -1; font-weight: 600; }
+  #tabla-factura td.num { grid-column: span 3; }
+}
+@media screen and (max-width: 350px) {
+  #tabla-precios td.precio, #tabla-precios.con-ieps td.num:not(.precio), #tabla-factura td.num { grid-column: span 6; }
 }
 
 @media print {

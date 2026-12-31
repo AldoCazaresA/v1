@@ -6,7 +6,8 @@
   <meta name="robots" content="noindex">
   <title>La Iguana · Precios de venta</title>
   <link rel="icon" href="laiguana.ico">
-  <link rel="stylesheet" href="styles.css">
+  <!-- Al cambiar styles.css o app.js, sube el numero de ?v= para que el celular no use la version guardada. -->
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <header class="encabezado">
@@ -88,6 +89,10 @@
         <label>IVA <select id="precios-iva"></select></label>
         <span class="conteo" id="precios-conteo" role="status"></span>
       </div>
+      <div class="opciones no-imprimir">
+        <label><input type="checkbox" id="opcion-redondear"> Redondear precios a 50 centavos</label>
+        <label><input type="checkbox" id="opcion-ieps"> <span>Incluir IEPS<span id="opcion-ieps-nota"></span></span></label>
+      </div>
       <div class="marco">
         <table id="tabla-precios">
           <thead><tr></tr></thead>
@@ -132,6 +137,6 @@
   <script src="lib/logo.js"></script>
   <script src="excel.js"></script>
   <script src="presentaciones.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
