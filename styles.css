@@ -182,11 +182,14 @@ td small { display: block; color: var(--tinta-suave); font-size: 12px; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
   th, td { padding: 3px 6px; }
+  /* Sin esto el navegador quita los fondos al imprimir. */
+  table { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  th, th.num { text-align: center; }
   th {
     position: static;
-    background: #fff;
-    color: var(--tinta);
-    border-bottom: 2px solid var(--tinta);
     font-size: 8pt;
+    vertical-align: middle;
   }
+  tbody tr:nth-child(odd) td { background: #e8ecef; }
+  tbody tr:nth-child(even) td { background: #fff; }
 }

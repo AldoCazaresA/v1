@@ -463,13 +463,10 @@ function descargarPdf() {
     theme: "striped",
     rowPageBreak: "avoid",
     styles: { font: "helvetica", fontSize: 8, cellPadding: 1.4, textColor: tinta, valign: "middle" },
-    headStyles: { fillColor: tinta, textColor: 255, fontSize: 7.5, halign: "right", valign: "bottom" },
-    alternateRowStyles: { fillColor: [242, 251, 248] },
+    headStyles: { fillColor: tinta, textColor: 255, fontSize: 7.5, halign: "center", valign: "middle" },
+    alternateRowStyles: { fillColor: [232, 236, 239] },
     columnStyles: Object.fromEntries(
       COLUMNAS_PRECIOS.map((_, i) => [i, i > 1 ? { halign: "right", cellWidth: 17.5 } : { halign: "left", cellWidth: i ? 19 : "auto" }])),
-    didParseCell: ({ section, column, cell }) => {
-      if (section === "head" && column.index < 2) cell.styles.halign = "left";
-    },
   });
 
   const paginas = doc.getNumberOfPages();
